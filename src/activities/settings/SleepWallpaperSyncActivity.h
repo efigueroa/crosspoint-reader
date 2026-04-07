@@ -15,11 +15,10 @@ class SleepWallpaperSyncActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class State { MENU, SYNCING, SUCCESS, FAILED, NO_URL, NO_DIR };
+  enum class State { MENU, SYNCING, SUCCESS, NO_URL, ERROR };
 
   State state = State::MENU;
   int selectedIndex = 0;
-  SleepWallpaperSync::Result syncResult;
 
   void handleSelection();
   void runSync();

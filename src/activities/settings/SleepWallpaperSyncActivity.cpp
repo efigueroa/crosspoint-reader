@@ -47,7 +47,7 @@ void SleepWallpaperSyncActivity::loop() {
     return;
   }
 
-  // SUCCESS / FAILED / NO_URL / NO_DIR — Back exits
+  // SUCCESS / ERROR / NO_URL — Back returns to menu
   if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
     state = State::MENU;
     requestUpdate();
@@ -56,7 +56,6 @@ void SleepWallpaperSyncActivity::loop() {
 
 void SleepWallpaperSyncActivity::handleSelection() {
   if (selectedIndex == 0) {
-    // Edit endpoint URL via keyboard
     startActivityForResult(
         std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_SLEEP_WALLPAPER_URL),
                                                SETTINGS.sleepWallpaperUrl, 127, false),
@@ -69,8 +68,7 @@ void SleepWallpaperSyncActivity::handleSelection() {
           }
           requestUpdate();
         });
-  } else if (selectedIndex == 1) {
-    // Sync Now
+  } else {
     if (strlen(SETTINGS.sleepWallpaperUrl) == 0) {
       state = State::NO_URL;
       requestUpdate();
@@ -86,16 +84,8 @@ void SleepWallpaperSyncActivity::handleSelection() {
 }
 
 void SleepWallpaperSyncActivity::runSync() {
-  syncResult = SleepWallpaperSync::sync(SETTINGS.sleepWallpaperUrl);
-
-  // Treat "no dir" as a special failure state (all counts zero and nothing happened)
-  if (syncResult.updated == 0 && syncResult.skipped == 0 && syncResult.failed == 0) {
-    state = State::NO_DIR;
-  } else if (syncResult.failed > 0 && syncResult.updated == 0) {
-    state = State::FAILED;
-  } else {
-    state = State::SUCCESS;
-  }
+  const auto result = SleepWallpaperSync::sync(SETTINGS.sleepWallpaperUrl);
+  state = (result == SleepWallpaperSync::Result::OK) ? State::SUCCESS : State::ERROR;
   requestUpdate();
 }
 
@@ -140,45 +130,13 @@ void SleepWallpaperSyncActivity::render(RenderLock&&) {
     return;
   }
 
-  if (state == State::NO_URL) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, tr(STR_NO_WALLPAPER_URL), true, EpdFontFamily::BOLD);
-    const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer();
-    return;
-  }
+  const char* msg = nullptr;
+  if (state == State::SUCCESS) msg = tr(STR_WALLPAPER_SYNC_COMPLETE);
+  else if (state == State::NO_URL) msg = tr(STR_NO_WALLPAPER_URL);
+  else msg = tr(STR_WALLPAPER_SYNC_FAILED);
 
-  if (state == State::NO_DIR) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, tr(STR_NO_SLEEP_DIR), true, EpdFontFamily::BOLD);
-    const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer();
-    return;
-  }
-
-  if (state == State::SUCCESS) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, tr(STR_WALLPAPER_SYNC_COMPLETE), true,
-                              EpdFontFamily::BOLD);
-    char resultBuf[64];
-    snprintf(resultBuf, sizeof(resultBuf), tr(STR_WALLPAPERS_UPDATED), syncResult.updated, syncResult.skipped,
-             syncResult.failed);
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 10, resultBuf);
-    const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer();
-    return;
-  }
-
-  if (state == State::FAILED) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, tr(STR_WALLPAPER_SYNC_FAILED), true,
-                              EpdFontFamily::BOLD);
-    char resultBuf[64];
-    snprintf(resultBuf, sizeof(resultBuf), tr(STR_WALLPAPERS_UPDATED), syncResult.updated, syncResult.skipped,
-             syncResult.failed);
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 10, resultBuf);
-    const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
-    renderer.displayBuffer();
-    return;
-  }
+  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, msg, true, EpdFontFamily::BOLD);
+  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
+  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  renderer.displayBuffer();
 }
