@@ -21,6 +21,7 @@ enum class SettingAction {
   ClearCache,
   CheckForUpdates,
   Language,
+  SleepWallpaperSync,
 };
 
 struct SettingInfo {
