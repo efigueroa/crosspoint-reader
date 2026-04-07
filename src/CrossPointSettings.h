@@ -199,6 +199,8 @@ class CrossPointSettings {
   uint8_t showHiddenFiles = 0;
   // Image rendering mode in EPUB reader
   uint8_t imageRendering = IMAGES_DISPLAY;
+  // Sleep wallpaper sync endpoint URL
+  char sleepWallpaperUrl[128] = "";
 
   ~CrossPointSettings() = default;
 
