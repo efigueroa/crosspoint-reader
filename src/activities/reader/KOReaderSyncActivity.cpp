@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <esp_sntp.h>
 
+#include "CrossPointSettings.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderDocumentId.h"
 #include "MappedInputManager.h"
@@ -22,7 +23,7 @@ void syncTimeWithNTP() {
 
   // Configure SNTP
   esp_sntp_setoperatingmode(ESP_SNTP_OPMODE_POLL);
-  esp_sntp_setservername(0, "pool.ntp.org");
+  esp_sntp_setservername(0, SETTINGS.ntpServer[0] != '\0' ? SETTINGS.ntpServer : "us.pool.ntp.org");
   esp_sntp_init();
 
   // Wait for time to sync (with timeout)

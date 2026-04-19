@@ -131,6 +131,17 @@ class CrossPointSettings {
   // Hide battery percentage
   enum HIDE_BATTERY_PERCENTAGE { HIDE_NEVER = 0, HIDE_READER = 1, HIDE_ALWAYS = 2, HIDE_BATTERY_PERCENTAGE_COUNT };
 
+  // Hide time display (mirrors HIDE_BATTERY_PERCENTAGE semantics)
+  enum HIDE_TIME_DISPLAY {
+    HIDE_TIME_NEVER = 0,
+    HIDE_TIME_READER = 1,
+    HIDE_TIME_ALWAYS = 2,
+    HIDE_TIME_DISPLAY_COUNT
+  };
+
+  // Time format
+  enum TIME_FORMAT { TIME_24H = 0, TIME_12H = 1, TIME_FORMAT_COUNT };
+
   // UI Theme
   enum UI_THEME { CLASSIC = 0, LYRA = 1, LYRA_3_COVERS = 2 };
 
@@ -199,6 +210,13 @@ class CrossPointSettings {
   uint8_t showHiddenFiles = 0;
   // Image rendering mode in EPUB reader
   uint8_t imageRendering = IMAGES_DISPLAY;
+
+  // Time display settings
+  uint8_t statusBarTime = 1;               // Show time in reader status bar (0 = hide, 1 = show)
+  uint8_t hideTimeDisplay = HIDE_TIME_NEVER;  // Where to hide time in header (mirrors hideBatteryPercentage)
+  uint8_t timeFormat = TIME_24H;           // Time format: TIME_24H or TIME_12H
+  uint8_t timezoneIndex = 12;              // Index into TIMEZONE_TABLE (0=UTC-12, 12=UTC+0, 26=UTC+14)
+  char ntpServer[64] = "us.pool.ntp.org";  // NTP server address
 
   ~CrossPointSettings() = default;
 

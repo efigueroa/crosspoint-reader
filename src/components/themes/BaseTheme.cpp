@@ -9,9 +9,11 @@
 #include <cstdint>
 #include <string>
 
+#include "CrossPointSettings.h"
 #include "I18n.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "util/TimeUtils.h"
 #include "fontIds.h"
 
 // Internal constants
@@ -310,8 +312,21 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
                    Rect{batteryX, rect.y + 5, BaseMetrics::values.batteryWidth, BaseMetrics::values.batteryHeight},
                    showBatteryPercentage);
 
+  // Draw time to the left of battery
+  const bool showTimeInHeader =
+      SETTINGS.hideTimeDisplay != CrossPointSettings::HIDE_TIME_DISPLAY::HIDE_TIME_ALWAYS;
+  int timeReserve = 0;
+  if (showTimeInHeader) {
+    char timeBuf[9];
+    TimeUtils::formatCurrentTime(timeBuf, sizeof(timeBuf),
+                                 SETTINGS.timeFormat == CrossPointSettings::TIME_FORMAT::TIME_12H);
+    const int timeTextWidth = renderer.getTextWidth(SMALL_FONT_ID, timeBuf);
+    renderer.drawText(SMALL_FONT_ID, batteryX - timeTextWidth - 8, rect.y + 5, timeBuf);
+    timeReserve = timeTextWidth + 12;
+  }
+
   if (title) {
-    int padding = rect.width - batteryX + BaseMetrics::values.batteryWidth;
+    int padding = rect.width - batteryX + BaseMetrics::values.batteryWidth + timeReserve;
     auto truncatedTitle = renderer.truncatedText(UI_12_FONT_ID, title,
                                                  rect.width - padding * 2 - BaseMetrics::values.contentSidePadding * 2,
                                                  EpdFontFamily::BOLD);
@@ -731,6 +746,17 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
                         showBatteryPercentage);
   }
 
+  // Draw Time in reader status bar
+  if (SETTINGS.statusBarTime) {
+    char timeBuf[9];
+    TimeUtils::formatCurrentTime(timeBuf, sizeof(timeBuf),
+                                 SETTINGS.timeFormat == CrossPointSettings::TIME_FORMAT::TIME_12H);
+    const int batteryBlockWidth =
+        SETTINGS.statusBarBattery ? (metrics.batteryWidth + (showBatteryPercentage ? 50 : 20)) : 0;
+    const int timeX = metrics.statusBarHorizontalMargin + orientedMarginLeft + batteryBlockWidth + 4;
+    renderer.drawText(SMALL_FONT_ID, timeX, textY, timeBuf);
+  }
+
   // Draw Title
   if (!title.empty()) {
     textY -= textYOffset;
@@ -740,7 +766,8 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
         renderer.getScreenWidth() - (metrics.statusBarHorizontalMargin * 2) - orientedMarginLeft - orientedMarginRight;
 
     const int batterySize = SETTINGS.statusBarBattery ? (showBatteryPercentage ? 50 : 20) : 0;
-    const int titleMarginLeft = batterySize + 30;
+    const int timeSize = SETTINGS.statusBarTime ? (renderer.getTextWidth(SMALL_FONT_ID, "00:00") + 8) : 0;
+    const int titleMarginLeft = batterySize + timeSize + 30;
     const int titleMarginRight = progressTextWidth + 30;
 
     // Attempt to center title on the screen, but if title is too wide then later we will center it within the

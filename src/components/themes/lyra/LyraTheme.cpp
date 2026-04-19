@@ -10,8 +10,10 @@
 #include <string>
 #include <vector>
 
+#include "CrossPointSettings.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "util/TimeUtils.h"
 #include "components/icons/book.h"
 #include "components/icons/book24.h"
 #include "components/icons/cover.h"
@@ -167,8 +169,22 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
                    Rect{batteryX, rect.y + 5, LyraMetrics::values.batteryWidth, LyraMetrics::values.batteryHeight},
                    showBatteryPercentage);
 
+  // Draw time to the left of battery
+  const bool showTimeInHeader =
+      SETTINGS.hideTimeDisplay != CrossPointSettings::HIDE_TIME_DISPLAY::HIDE_TIME_ALWAYS;
+  int timeReserve = 0;
+  if (showTimeInHeader) {
+    char timeBuf[9];
+    TimeUtils::formatCurrentTime(timeBuf, sizeof(timeBuf),
+                                 SETTINGS.timeFormat == CrossPointSettings::TIME_FORMAT::TIME_12H);
+    const int timeTextWidth = renderer.getTextWidth(SMALL_FONT_ID, timeBuf);
+    renderer.drawText(SMALL_FONT_ID, batteryX - timeTextWidth - 8, rect.y + 5, timeBuf);
+    timeReserve = timeTextWidth + 12;
+  }
+
   int maxTitleWidth =
-      rect.width - LyraMetrics::values.contentSidePadding * 2 - (subtitle != nullptr ? maxSubtitleWidth : 0);
+      rect.width - LyraMetrics::values.contentSidePadding * 2 -
+      (subtitle != nullptr ? maxSubtitleWidth : 0) - timeReserve;
 
   if (title) {
     auto truncatedTitle = renderer.truncatedText(UI_12_FONT_ID, title, maxTitleWidth, EpdFontFamily::BOLD);
